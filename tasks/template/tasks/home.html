@@ -1,0 +1,433 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Todo Dashboard</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #f4f6fb;
+            font-family: Arial, sans-serif;
+            color: #253047;
+        }
+
+        .navbar {
+            background: #172554;
+        }
+
+        .navbar-brand {
+            font-size: 23px;
+            letter-spacing: .5px;
+        }
+
+        .main-container {
+            max-width: 1100px;
+        }
+
+        .welcome-section {
+            padding: 30px 0 15px;
+        }
+
+        .custom-card {
+            background: white;
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 18px rgba(0,0,0,.05);
+        }
+
+        .section-title {
+            font-weight: 700;
+            color: #172554;
+        }
+
+        .task-card {
+            border: 1px solid #e8ebf2;
+            border-radius: 12px;
+            padding: 17px;
+            background: white;
+            transition: .2s;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,.07);
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 16px;
+            overflow-wrap: anywhere;
+        }
+
+        .completed-task {
+            text-decoration: line-through;
+            color: #9299a8;
+        }
+
+        .filter-btn {
+            border-radius: 8px;
+            margin: 3px;
+        }
+
+        .empty-state {
+            padding: 45px 15px;
+            text-align: center;
+            color: #7b8496;
+        }
+
+        .footer-text {
+            color: #8992a3;
+            font-size: 13px;
+        }
+
+        @media (max-width: 576px) {
+            .welcome-section h2 {
+                font-size: 23px;
+            }
+
+            .task-actions {
+                margin-top: 12px;
+            }
+
+            .navbar-brand {
+                font-size: 19px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-dark shadow-sm">
+    <div class="container main-container">
+
+        <a class="navbar-brand fw-bold" href="{% url 'home' %}">
+            ✓ My Todo
+        </a>
+
+        <form method="POST" action="{% url 'user_logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-light btn-sm px-3">
+                Logout
+            </button>
+        </form>
+
+    </div>
+</nav>
+
+
+<div class="container main-container">
+
+    <!-- WELCOME SECTION -->
+    <div class="welcome-section">
+        <h2 class="fw-bold">My Dashboard 👋</h2>
+        <p class="text-secondary">
+            Organize your work and manage your daily tasks.
+        </p>
+    </div>
+
+
+    <!-- MESSAGES -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-success alert-dismissible fade show">
+                {{ message }}
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert">
+                </button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+
+    <!-- ADD TASK -->
+    <div class="card custom-card mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="section-title mb-3">+ Add New Task</h5>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {% if form.title.errors %}
+                    <div class="text-danger small mb-2">
+                        {{ form.title.errors }}
+                    </div>
+                {% endif %}
+
+                <div class="input-group">
+                    <input
+                        type="text"
+                        name="title"
+                        class="form-control"
+                        placeholder="What do you need to do today?"
+                        value="{{ form.title.value|default_if_none:'' }}"
+                        maxlength="200"
+                        required
+                    >
+
+                    <button type="submit" class="btn btn-primary px-4">
+                        Add Task
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- SEARCH AND FILTER -->
+    <div class="card custom-card mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="section-title mb-3">Find Your Tasks</h5>
+
+            <!-- SEARCH -->
+            <form method="GET" class="mb-4">
+
+                <input type="hidden" name="status" value="{{ status }}">
+                <input type="hidden" name="sort" value="{{ sort_by }}">
+
+                <div class="input-group">
+                    <input
+                        type="text"
+                        name="q"
+                        class="form-control"
+                        placeholder="Search tasks..."
+                        value="{{ query }}"
+                    >
+
+                    <button type="submit" class="btn btn-success px-4">
+                        Search
+                    </button>
+
+                    <a href="?status={{ status }}&sort={{ sort_by }}"
+                       class="btn btn-outline-secondary">
+                        Clear
+                    </a>
+                </div>
+            </form>
+
+
+            <!-- FILTER -->
+            <div class="mb-3">
+
+                <h6 class="fw-bold mb-2">Filter Tasks</h6>
+
+                <a href="?status=all&q={{ query }}&sort={{ sort_by }}"
+                   class="btn btn-sm filter-btn {% if status == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    All Tasks
+                </a>
+
+                <a href="?status=pending&q={{ query }}&sort={{ sort_by }}"
+                   class="btn btn-sm filter-btn {% if status == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+                    Pending
+                </a>
+
+                <a href="?status=completed&q={{ query }}&sort={{ sort_by }}"
+                   class="btn btn-sm filter-btn {% if status == 'completed' %}btn-success{% else %}btn-outline-success{% endif %}">
+                    Completed
+                </a>
+
+            </div>
+
+
+            <!-- SORT -->
+            <div>
+
+                <h6 class="fw-bold mb-2">Sort Tasks</h6>
+
+                <a href="?sort=latest&q={{ query }}&status={{ status }}"
+                   class="btn btn-sm btn-outline-dark filter-btn">
+                    Latest First
+                </a>
+
+                <a href="?sort=oldest&q={{ query }}&status={{ status }}"
+                   class="btn btn-sm btn-outline-dark filter-btn">
+                    Oldest First
+                </a>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- TASK LIST -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <h4 class="section-title mb-0">My Tasks</h4>
+
+        <span class="badge bg-primary rounded-pill px-3 py-2">
+            {{ tasks.paginator.count }} Tasks
+        </span>
+
+    </div>
+
+
+    {% for task in tasks %}
+
+        <div class="task-card mb-3">
+
+            <div class="row align-items-center">
+
+                <!-- TASK TITLE AND STATUS -->
+                <div class="col-md-6">
+
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                        <span class="task-title {% if task.completed %}completed-task{% endif %}">
+                            {{ task.title }}
+                        </span>
+
+                        {% if task.completed %}
+                            <span class="badge bg-success">
+                                Completed
+                            </span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">
+                                Pending
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+
+                <!-- ACTION BUTTONS -->
+                <div class="col-md-6 task-actions">
+
+                    <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+
+                        <!-- TOGGLE STATUS -->
+                        <form method="POST"
+                              action="{% url 'toggle_task' task.id %}">
+                            {% csrf_token %}
+
+                            <input type="hidden"
+                                   name="completed"
+                                   value="{% if task.completed %}False{% else %}True{% endif %}">
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-success">
+                                {% if task.completed %}
+                                    Mark Pending
+                                {% else %}
+                                    Complete
+                                {% endif %}
+                            </button>
+                        </form>
+
+
+                        <!-- EDIT -->
+                        <a href="{% url 'edit_task' task.id %}"
+                           class="btn btn-sm btn-outline-primary">
+                            Edit
+                        </a>
+
+
+                        <!-- DELETE -->
+                        <form method="POST"
+                              action="{% url 'delete_task' task.id %}">
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Are you sure you want to delete this task?')">
+                                Delete
+                            </button>
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% empty %}
+
+        <div class="card custom-card">
+            <div class="empty-state">
+
+                <h5 class="fw-bold">No Tasks Found</h5>
+
+                <p class="mb-0">
+                    Add a new task or try a different search.
+                </p>
+
+            </div>
+        </div>
+
+    {% endfor %}
+
+
+    <!-- PAGINATION -->
+    {% if tasks.paginator.num_pages > 1 %}
+
+        <nav class="mt-4 mb-5">
+
+            <ul class="pagination justify-content-center">
+
+                {% if tasks.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ tasks.previous_page_number }}&q={{ query }}&status={{ status }}&sort={{ sort_by }}">
+                            Previous
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Previous</span>
+                    </li>
+                {% endif %}
+
+
+                <li class="page-item active">
+                    <span class="page-link">
+                        {{ tasks.number }} / {{ tasks.paginator.num_pages }}
+                    </span>
+                </li>
+
+
+                {% if tasks.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ tasks.next_page_number }}&q={{ query }}&status={{ status }}&sort={{ sort_by }}">
+                            Next
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Next</span>
+                    </li>
+                {% endif %}
+
+            </ul>
+
+        </nav>
+
+    {% endif %}
+
+
+    <!-- FOOTER -->
+    <div class="text-center py-4 footer-text">
+        My Todo App | Stay Organized, Stay Productive.
+    </div>
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

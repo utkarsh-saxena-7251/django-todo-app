@@ -103,6 +103,8 @@
 <body>
 
 <!-- NAVBAR -->
+
+<!-- NAVBAR -->
 <nav class="navbar navbar-dark shadow-sm">
     <div class="container main-container">
 
@@ -110,15 +112,24 @@
             ✓ My Todo
         </a>
 
-        <form method="POST" action="{% url 'user_logout' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-outline-light btn-sm px-3">
-                Logout
-            </button>
-        </form>
+        <div class="d-flex align-items-center gap-3">
+
+            <span class="navbar-text text-white">
+                Welcome, {{ request.user.username }}
+            </span>
+
+            <form method="POST" action="{% url 'user_logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm px-3">
+                    Logout
+                </button>
+            </form>
+
+        </div>
 
     </div>
 </nav>
+
 
 
 <div class="container main-container">

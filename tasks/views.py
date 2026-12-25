@@ -37,6 +37,8 @@ def home(request):
         tasks = tasks.order_by("-id")
     elif sort_by == "oldest":
         tasks = tasks.order_by("id")
+    else:
+        tasks = tasks.order_by("-id")
 
     paginator = Paginator(tasks, 5)
     page_number = request.GET.get("page")
